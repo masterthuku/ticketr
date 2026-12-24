@@ -1,26 +1,67 @@
 @import "tailwindcss";
+@import "tw-animate-css";
 
 :root {
-  --background: #ffffff;
-  --foreground: #171717;
+  color-scheme: light;
+  --background: #fff9f6;
+  --foreground: #2b1220;
+  --card: #ffffff;
+  --primary: #d11f5a;
+  --primary-foreground: #ffffff;
+  --accent: #ff9142;
+  --accent-foreground: #2b1220;
+  --muted: #ffede7;
+  --muted-foreground: #765565;
+  --border: #f5ddd5;
+  --success: #137a52;
+  --warning: #9a5200;
+  --destructive: #b81d24;
+}
+
+@media (prefers-color-scheme: dark) {
+  :root {
+    color-scheme: dark;
+    --background: #190c13;
+    --foreground: #fdeef1;
+    --card: #26131e;
+    --primary: #ff6f97;
+    --primary-foreground: #2b0a17;
+    --accent: #ffa766;
+    --muted: #341b29;
+    --muted-foreground: #cfaebc;
+    --border: #452536;
+    --success: #55d6a0;
+    --warning: #ffc266;
+    --destructive: #ff8085;
+  }
 }
 
 @theme inline {
   --color-background: var(--background);
   --color-foreground: var(--foreground);
-  --font-sans: var(--font-geist-sans);
-  --font-mono: var(--font-geist-mono);
+  --color-card: var(--card);
+  --color-primary: var(--primary);
+  --color-primary-foreground: var(--primary-foreground);
+  --color-accent: var(--accent);
+  --color-accent-foreground: var(--accent-foreground);
+  --color-muted: var(--muted);
+  --color-muted-foreground: var(--muted-foreground);
+  --color-border: var(--border);
+  --color-success: var(--success);
+  --color-warning: var(--warning);
+  --color-destructive: var(--destructive);
+  --font-sans: "Figtree Variable", system-ui, sans-serif;
+  --font-display: "Bricolage Grotesque Variable", system-ui, sans-serif;
 }
 
-@media (prefers-color-scheme: dark) {
-  :root {
-    --background: #0a0a0a;
-    --foreground: #ededed;
-  }
+@layer base {
+  * { @apply border-border; }
+  body { @apply bg-background text-foreground font-sans antialiased; }
+  h1, h2, h3 { @apply font-display tracking-tight text-balance; }
+  :focus-visible { @apply outline-2 outline-offset-2 outline-primary; }
 }
 
-body {
-  background: var(--background);
-  color: var(--foreground);
-  font-family: Arial, Helvetica, sans-serif;
+/* Always dark enough for white text, in light and dark mode. */
+@utility bg-sunset {
+  background-image: linear-gradient(120deg, #6d1650, #c01c56 55%, #c2470f);
 }
