@@ -4,6 +4,7 @@ import { PrismaPg } from "@prisma/adapter-pg";
 import { getEnv } from "@/lib/env";
 import { PrismaClient } from "./generated/prisma/client";
 
+
 const globalForDb = globalThis as unknown as { db?: PrismaClient };
 
 export function getDb() {
