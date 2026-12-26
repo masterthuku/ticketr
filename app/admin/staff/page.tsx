@@ -5,6 +5,7 @@ import { Button } from "@/components/ui/button";
 import {
   assign,
   createValidator,
+  deleteValidator,
   renameValidator,
   revoke,
 } from "@/lib/actions/staff";
@@ -16,7 +17,7 @@ export default async function Page() {
   const db = getDb();
   const [staff, events, stats] = await Promise.all([
     db.user.findMany({
-      where: { role: "VALIDATOR" },
+      where: { role: "VALIDATOR", status: { not: "DELETED" } },
       include: {
         profile: true,
         validatorAssignments: {
@@ -24,6 +25,7 @@ export default async function Page() {
           include: { event: true },
         },
       },
+      orderBy: { createdAt: "desc" },
     }),
     db.event.findMany({
       where: { endsAt: { gt: new Date() } },
@@ -55,6 +57,10 @@ export default async function Page() {
         />
         <Button type="submit">Create validator</Button>
       </ActionForm>
+
+      {!staff.length && (
+        <p className={`${panel} p-8 text-center`}>No validators yet.</p>
+      )}
 
       {staff.map((s) => (
         <section key={s.id} className={`${panel} flex flex-col gap-5 p-6`}>
@@ -128,6 +134,24 @@ export default async function Page() {
               ))}
             </select>
             <Button type="submit">Assign</Button>
+          </ActionForm>
+
+          <ActionForm
+            action={deleteValidator.bind(null, s.id)}
+            className="flex flex-wrap items-center justify-between gap-4 border-t pt-5"
+          >
+            <label className="flex items-center gap-3 text-sm">
+              <input type="checkbox" required className="size-4" />
+              Permanently delete this staff member
+            </label>
+            <Button
+              type="submit"
+              size="sm"
+              variant="outline"
+              className="text-destructive"
+            >
+              Delete staff
+            </Button>
           </ActionForm>
         </section>
       ))}

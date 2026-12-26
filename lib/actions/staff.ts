@@ -105,3 +105,64 @@ export async function renameValidator(
   revalidatePath("/admin/staff");
   return { ok: "Name saved" };
 }
+
+export async function deleteValidator(
+  id: string,
+  _: ActionState,
+): Promise<ActionState> {
+  const admin = await requireRole("ADMIN");
+  const db = getDb();
+  const user = await db.user.findFirst({
+    where: { id, role: "VALIDATOR", status: { not: "DELETED" } },
+    include: { profile: true },
+  });
+  if (!user) return { error: "Staff member not found" };
+
+  // Keep something readable on old scans if no name was ever saved.
+  const firstName = user.profile?.firstName || user.email;
+  const lastName = user.profile?.lastName ?? "";
+
+  await db.$transaction([
+    db.validatorAssignment.updateMany({
+      where: { validatorId: id, revokedAt: null },
+      data: { revokedAt: new Date() },
+    }),
+    db.user.update({
+      where: { id },
+      data: {
+        status: "DELETED",
+        email: `deleted+${user.clerkId}@invalid`, // frees the address for reuse
+        profile: {
+          upsert: {
+            create: { firstName, lastName },
+            update: { firstName, lastName },
+          },
+        },
+      },
+    }),
+    db.auditLog.create({
+      data: {
+        actorId: admin.id,
+        action: "STAFF_DELETED",
+        entity: "User",
+        entityId: id,
+        metadata: {
+          email: user.email,
+          name: `${firstName} ${lastName}`.trim(),
+        },
+      },
+    }),
+  ]);
+
+  revalidatePath("/admin/staff");
+  try {
+    const clerk = await clerkClient();
+    await clerk.users.deleteUser(user.clerkId);
+  } catch (e) {
+    console.error(e);
+    return {
+      error: "Access removed, but delete the login in the Clerk dashboard too.",
+    };
+  }
+  return { ok: "Staff member deleted" };
+}
