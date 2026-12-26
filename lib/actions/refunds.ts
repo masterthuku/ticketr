@@ -10,6 +10,7 @@ import {
   requestRefund,
   syncRefund,
 } from "@/lib/refunds";
+import { allow } from "../rate-limit";
 
 async function run(
   work: () => Promise<unknown>,
@@ -37,6 +38,8 @@ export async function askRefund(
   form: FormData,
 ) {
   const user = await requireRole("CUSTOMER");
+  if (!(await allow(`refund:${user.id}`, 5, 3600)))
+    return { error: "Too many requests. Try again later." };
   const reason = z
     .string()
     .trim()

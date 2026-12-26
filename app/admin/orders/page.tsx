@@ -85,6 +85,11 @@ export default async function Page({
         <Button asChild variant="outline">
           <a href={`/admin/orders/export?${query()}`}>Export CSV</a>
         </Button>
+        <Button asChild variant="outline">
+          <a href={`/admin/orders/export?${query()}&format=xlsx`}>
+            Export Excel
+          </a>
+        </Button>
       </form>
       <div className="overflow-x-auto rounded-2xl border bg-card">
         <table className="w-full text-left text-sm">
@@ -120,7 +125,9 @@ export default async function Page({
                 <td className="p-3">
                   {o.currency} {o.total.toString()}
                 </td>
-                <td className="p-3"><Badge status={o.status} /></td>
+                <td className="p-3">
+                  <Badge status={o.status} />
+                </td>
                 <td className="p-3">{formatDate(o.createdAt)}</td>
               </tr>
             ))}

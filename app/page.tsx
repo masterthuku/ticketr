@@ -3,6 +3,8 @@ import { QrCode, ShieldCheck, Smartphone, Ticket } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { findEvents } from "@/lib/events";
 import { formatDate } from "@/lib/format";
+import { getDb } from "@/lib/db";
+import { SITE } from "@/lib/site";
 
 export const dynamic = "force-dynamic";
 
@@ -42,6 +44,7 @@ const faqs = [
 
 export default async function Page() {
   const [featured] = await findEvents({ featured: true }, 1);
+  const settings = await getDb().platformSettings.findFirst();
   return (
     <main>
       <section className="bg-sunset text-white">
@@ -122,9 +125,22 @@ export default async function Page() {
           ))}
         </section>
 
-        <footer className="flex gap-4 border-t pt-6 text-sm">
+        <footer className="flex flex-wrap gap-4 border-t pt-6 text-sm">
           <Link href="/terms">Terms of service</Link>
           <Link href="/privacy">Privacy policy</Link>
+          {settings?.supportEmail && (
+            <a href={`mailto:${settings.supportEmail}`}>
+              {settings.supportEmail}
+            </a>
+          )}
+          {SITE.phone && <a href={`tel:${SITE.phone}`}>{SITE.phone}</a>}
+          {SITE.socials
+            .filter(([, url]) => url)
+            .map(([name, url]) => (
+              <a key={name} href={url} target="_blank" rel="noreferrer">
+                {name}
+              </a>
+            ))}
         </footer>
       </div>
     </main>

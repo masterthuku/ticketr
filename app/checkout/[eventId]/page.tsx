@@ -8,6 +8,7 @@ import { requireRole } from "@/lib/auth";
 import { CheckoutError, quote, releaseExpired } from "@/lib/checkout";
 import { findEvents } from "@/lib/events";
 import { formatKes, toCents } from "@/lib/money";
+import { allow } from "@/lib/rate-limit";
 
 export default async function Page({
   params,
@@ -16,9 +17,10 @@ export default async function Page({
   params: Promise<{ eventId: string }>;
   searchParams: Promise<Record<string, string>>;
 }) {
-  await requireRole("CUSTOMER");
+  const user = await requireRole("CUSTOMER");
   const { eventId } = await params;
   const chosen = await searchParams;
+  if (chosen.code && !(await allow(`promo:${user.id}`, 10, 600))) delete chosen.code;
   await releaseExpired();
   const [event] = await findEvents({ id: eventId }, 1);
   if (!event) notFound();

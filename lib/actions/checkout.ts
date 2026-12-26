@@ -13,6 +13,7 @@ import {
 import { getDb } from "@/lib/db";
 import { getEnv } from "@/lib/env";
 import { initialize } from "@/lib/paystack";
+import { allow } from "../rate-limit";
 
 const amount = (cents: number) => (cents / 100).toFixed(2);
 
@@ -22,6 +23,7 @@ export async function pay(
   form: FormData,
 ): Promise<ActionState> {
   const user = await requireRole("CUSTOMER");
+  if (!(await allow(`pay:${user.id}`, 5, 60))) return { error: "Too many attempts. Wait a minute." };
   const db = getDb();
   let url: string;
   let orderId: string | undefined;

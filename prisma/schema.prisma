@@ -469,3 +469,9 @@ model SupportRequest {
   @@index([status])
   @@index([userId])
 }
+
+model RateLimit {
+  key     String   @id
+  count   Int
+  resetAt DateTime
+}

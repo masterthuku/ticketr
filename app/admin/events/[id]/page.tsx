@@ -11,6 +11,8 @@ import {
 import { requireRole } from "@/lib/auth";
 import { getDb } from "@/lib/db";
 import { Badge, PageHeader, panel } from "@/components/admin/ui";
+import Image from "next/image";
+import { deleteEvent, deleteImage } from "@/lib/actions/cleanup";
 
 export default async function Page({
   params,
@@ -149,6 +151,40 @@ export default async function Page({
         </label>
         <Button type="submit" variant="outline">
           Upload
+        </Button>
+      </ActionForm>
+      <div className="grid gap-4 sm:grid-cols-3">
+        {event.images.map((i) => (
+          <ActionForm
+            key={i.id}
+            action={deleteImage.bind(null, i.id)}
+            className="space-y-2"
+          >
+            <div className="relative aspect-video overflow-hidden rounded-2xl">
+              <Image
+                src={i.url}
+                alt=""
+                fill
+                unoptimized
+                className="object-cover"
+              />
+            </div>
+            <Button type="submit" size="sm" variant="outline">
+              Delete image
+            </Button>
+          </ActionForm>
+        ))}
+      </div>
+
+      <ActionForm
+        action={deleteEvent.bind(null, id)}
+        className="flex flex-wrap items-center gap-3 border-t pt-6"
+      >
+        <label className="flex gap-2 text-sm">
+          <input type="checkbox" required /> Permanently delete this event
+        </label>
+        <Button type="submit" variant="outline">
+          Delete event
         </Button>
       </ActionForm>
     </main>

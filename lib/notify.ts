@@ -2,6 +2,7 @@ import "server-only";
 import { Resend } from "resend";
 import { getDb } from "@/lib/db";
 import { formatDate } from "@/lib/format";
+import { ticketPdf } from "./ticket-pdf";
 
 type Mail = { subject: string; body: string; path: string };
 type Item = { userId: string; dedupeKey: string; type: string; payload: Mail };
@@ -182,12 +183,30 @@ export async function runNotifications() {
 
   for (const n of pending) {
     const mail = n.payload as Mail;
+    const tickets =
+      n.type === "purchase"
+        ? await db.ticket.findMany({
+            where: {
+              orderItem: { orderId: n.dedupeKey.split(":")[1] },
+              status: "VALID",
+            },
+            include: { event: true, ticketType: true },
+            orderBy: { code: "asc" },
+          })
+        : [];
+    const attachments = await Promise.all(
+      tickets.map(async (t) => ({
+        filename: `${t.code}.pdf`,
+        content: await ticketPdf(t),
+      })),
+    );
     const { error } = await resend.emails.send(
       {
         from: process.env.EMAIL_FROM!,
         to: n.user.email,
         subject: mail.subject,
         html: template(mail),
+        attachments,
       },
       { idempotencyKey: n.dedupeKey },
     );
