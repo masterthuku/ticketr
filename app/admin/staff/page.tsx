@@ -1,8 +1,13 @@
 import { ActionForm } from "@/components/action-form";
-import { PageHeader } from "@/components/admin/ui";
+import { PageHeader, panel } from "@/components/admin/ui";
 import { control, Field } from "@/components/field";
 import { Button } from "@/components/ui/button";
-import { assign, createValidator, revoke } from "@/lib/actions/staff";
+import {
+  assign,
+  createValidator,
+  renameValidator,
+  revoke,
+} from "@/lib/actions/staff";
 import { requireRole } from "@/lib/auth";
 import { getDb } from "@/lib/db";
 
@@ -13,6 +18,7 @@ export default async function Page() {
     db.user.findMany({
       where: { role: "VALIDATOR" },
       include: {
+        profile: true,
         validatorAssignments: {
           where: { revokedAt: null },
           include: { event: true },
@@ -28,13 +34,17 @@ export default async function Page() {
       _count: true,
     }),
   ]);
+
   return (
-    <main className="max-w-3xl space-y-4 p-6">
+    <main className="max-w-3xl space-y-6 p-4 sm:p-6">
       <PageHeader title="Staff" note="Validators and their assigned events" />
+
       <ActionForm
         action={createValidator}
-        className="grid gap-3 rounded-2xl border bg-card p-4 sm:grid-cols-2"
+        className={`${panel} grid gap-5 p-6 sm:grid-cols-2`}
       >
+        <Field label="First name" name="firstName" required />
+        <Field label="Last name" name="lastName" required />
         <Field label="Email" name="email" type="email" required />
         <Field
           label="Temporary password"
@@ -45,20 +55,54 @@ export default async function Page() {
         />
         <Button type="submit">Create validator</Button>
       </ActionForm>
+
       {staff.map((s) => (
-        <div key={s.id} className="space-y-3 rounded-2xl border bg-card p-4">
-          <p className="font-semibold">{s.email}</p>
-          <p className="text-sm">
-            {stats
-              .filter((x) => x.validatorId === s.id)
-              .map((x) => `${x.result}: ${x._count}`)
-              .join(" · ") || "No scans yet"}
-          </p>
+        <section key={s.id} className={`${panel} flex flex-col gap-5 p-6`}>
+          <div>
+            <h2 className="text-lg font-bold">
+              {s.profile?.firstName
+                ? `${s.profile.firstName} ${s.profile.lastName ?? ""}`
+                : "No name yet"}
+            </h2>
+            <p className="text-sm text-muted-foreground">{s.email}</p>
+            <p className="pt-2 text-sm">
+              {stats
+                .filter((x) => x.validatorId === s.id)
+                .map((x) => `${x.result.replace("_", " ")}: ${x._count}`)
+                .join(" · ") || "No scans yet"}
+            </p>
+          </div>
+
+          <ActionForm
+            action={renameValidator.bind(null, s.id)}
+            className="flex flex-wrap gap-3"
+          >
+            <input
+              name="firstName"
+              required
+              defaultValue={s.profile?.firstName ?? ""}
+              placeholder="First name"
+              aria-label="First name"
+              className={`${control} max-w-44`}
+            />
+            <input
+              name="lastName"
+              required
+              defaultValue={s.profile?.lastName ?? ""}
+              placeholder="Last name"
+              aria-label="Last name"
+              className={`${control} max-w-44`}
+            />
+            <Button type="submit" variant="outline">
+              Save name
+            </Button>
+          </ActionForm>
+
           {s.validatorAssignments.map((a) => (
             <ActionForm
               key={a.id}
               action={revoke.bind(null, a.id)}
-              className="flex justify-between gap-2"
+              className="flex items-center justify-between gap-3 border-t pt-4"
             >
               <span>{a.event.title}</span>
               <Button type="submit" size="sm" variant="outline">
@@ -66,7 +110,11 @@ export default async function Page() {
               </Button>
             </ActionForm>
           ))}
-          <ActionForm action={assign.bind(null, s.id)} className="flex gap-2">
+
+          <ActionForm
+            action={assign.bind(null, s.id)}
+            className="flex gap-3 border-t pt-4"
+          >
             <select
               name="eventId"
               required
@@ -81,7 +129,7 @@ export default async function Page() {
             </select>
             <Button type="submit">Assign</Button>
           </ActionForm>
-        </div>
+        </section>
       ))}
     </main>
   );

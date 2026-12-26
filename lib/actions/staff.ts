@@ -11,19 +11,25 @@ const log = (actorId: string, action: string, entityId: string) =>
     data: { actorId, action, entity: "User", entityId },
   });
 
+const nameSchema = z.object({
+  firstName: z.string().trim().min(1, "Enter a first name").max(50),
+  lastName: z.string().trim().min(1, "Enter a last name").max(50),
+});
+
 export async function createValidator(
   _: ActionState,
   form: FormData,
 ): Promise<ActionState> {
   const admin = await requireRole("ADMIN");
-  const input = z
-    .object({
+  const input = nameSchema
+    .extend({
       email: z.email().toLowerCase(),
       password: z.string().min(10, "Use 10+ characters"),
     })
     .safeParse(Object.fromEntries(form));
   if (!input.success) return { error: input.error.issues[0].message };
-  const { email, password } = input.data;
+  const { email, password, firstName, lastName } = input.data;
+
   try {
     const clerk = await clerkClient();
     const account = await clerk.users.createUser({
@@ -31,7 +37,12 @@ export async function createValidator(
       password,
     });
     const user = await getDb().user.create({
-      data: { clerkId: account.id, email, role: "VALIDATOR" },
+      data: {
+        clerkId: account.id,
+        email,
+        role: "VALIDATOR",
+        profile: { create: { firstName, lastName } },
+      },
     });
     await log(admin.id, "STAFF_CREATED", user.id);
   } catch (e) {
@@ -76,4 +87,21 @@ export async function revoke(
   await log(admin.id, "VALIDATOR_REVOKED", row.validatorId);
   revalidatePath("/admin/staff");
   return { ok: "Access revoked" };
+}
+
+export async function renameValidator(
+  id: string,
+  _: ActionState,
+  form: FormData,
+): Promise<ActionState> {
+  const admin = await requireRole("ADMIN");
+  const input = nameSchema.safeParse(Object.fromEntries(form));
+  if (!input.success) return { error: input.error.issues[0].message };
+  await getDb().user.update({
+    where: { id, role: "VALIDATOR" },
+    data: { profile: { upsert: { create: input.data, update: input.data } } },
+  });
+  await log(admin.id, "STAFF_RENAMED", id);
+  revalidatePath("/admin/staff");
+  return { ok: "Name saved" };
 }
