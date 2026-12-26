@@ -149,7 +149,7 @@ export default async function Page({
 
         <ActionForm
           action={uploadImage.bind(null, id)}
-          className="space-y-5 rounded-2xl border-2 border-dashed p-6"
+          className="flex flex-col gap-5 rounded-2xl border-2 border-dashed p-6"
         >
           <input
             type="file"
@@ -178,7 +178,7 @@ export default async function Page({
               <ActionForm
                 key={i.id}
                 action={deleteImage.bind(null, i.id)}
-                className="space-y-3"
+                className="flex flex-col gap-4"
               >
                 <div className="relative aspect-video overflow-hidden rounded-xl border">
                   <Image
